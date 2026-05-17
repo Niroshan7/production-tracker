@@ -1,0 +1,1515 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Production Tracker</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500;600&family=Syne:wght@400;500;600;700;800&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --acc:#1D9E75;--acc-lt:#E1F5EE;--acc-dk:#085041;
+  --blk:#141414;--blk2:#1E1E1E;
+  --k11-a:#2563EB;--k11-lt:#EEF3FF;--k11-dk:#1139A0;
+  --tbn-a:#D4480A;--tbn-lt:#FEF0E8;--tbn-dk:#8C2706;
+  --ff:'Syne',sans-serif;--ffm:'DM Mono',monospace;
+  --rad:12px;
+}
+html,body{margin:0;padding:0;background:#0a0a0a;min-height:100vh;width:100%}
+body{font-family:var(--ff);font-size:13px;overflow-x:hidden}
+img{display:block}
+
+/* ── SHELL ── */
+.shell{width:100%;border-radius:0;overflow:hidden;border:none;background:#0f0f0f;position:relative}
+@media(min-width:600px){
+  body{display:flex;justify-content:center;align-items:flex-start;padding:24px 16px 48px;box-sizing:border-box}
+  .shell{width:480px;max-width:480px;flex-shrink:0;border-radius:18px;border:0.5px solid #2a2a2a}
+}
+
+/* ── HERO HEADER ── */
+.hero{position:relative;height:148px;overflow:hidden;background:#0a0a0a}
+.hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.28;filter:grayscale(40%)}
+.hero-grad{position:absolute;inset:0;background:linear-gradient(135deg,rgba(29,158,117,.55) 0%,rgba(10,10,10,.7) 60%,rgba(10,10,10,.95) 100%)}
+.hero-noise{position:absolute;inset:0;opacity:.04;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.hero-inner{position:relative;z-index:2;padding:18px 22px;height:100%;display:flex;flex-direction:column;justify-content:space-between}
+.hero-top{display:flex;align-items:flex-start;justify-content:space-between}
+.hero-title{font-size:22px;font-weight:800;color:#fff;letter-spacing:-.5px;line-height:1;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+.hero-sub{font-size:9px;font-family:var(--ffm);color:rgba(255,255,255,.5);letter-spacing:.8px;margin-top:4px}
+.hero-badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.hbadge{background:rgba(255,255,255,.1);border:0.5px solid rgba(255,255,255,.2);border-radius:99px;padding:4px 10px;font-size:9px;font-family:var(--ffm);color:#fff;backdrop-filter:blur(4px)}
+.hbadge.live{background:rgba(29,158,117,.3);border-color:rgba(29,158,117,.6);color:#7FFFD4}
+.nav{display:flex;gap:2px;background:rgba(255,255,255,.07);border-radius:8px;padding:3px}
+.nav-btn{flex:1;padding:6px 4px;font-size:11px;font-weight:600;font-family:var(--ff);color:rgba(255,255,255,.45);background:none;border:none;cursor:pointer;border-radius:6px;transition:background .15s,color .15s;white-space:nowrap}
+.nav-btn.on{background:rgba(255,255,255,.14);color:#fff}
+.nav-btn:hover:not(.on){color:rgba(255,255,255,.8)}
+
+/* ── BODY ── */
+.body{background:#141414;padding:16px 16px 0}
+.pane{display:none}.pane.on{display:block}
+
+/* ── FORM ── */
+.lbl{font-size:9px;font-weight:600;color:#666;letter-spacing:.6px;font-family:var(--ffm);text-transform:uppercase;margin-bottom:3px}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.field{display:flex;flex-direction:column}
+input,select{height:36px;font-size:12px;padding:0 11px;border-radius:8px;border:0.5px solid #2a2a2a;background:#1c1c1c;color:#e8e8e8;font-family:var(--ff);width:100%;transition:border-color .15s}
+input::placeholder{color:#444}
+input:focus,select:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 2px rgba(29,158,117,.15)}
+select option{background:#1c1c1c}
+.btn-row{display:flex;gap:7px;margin-top:4px}
+.btn{height:36px;padding:0 16px;border-radius:8px;font-size:12px;font-weight:600;font-family:var(--ff);cursor:pointer;border:0.5px solid #2e2e2e;background:#222;color:#ccc;transition:background .12s,transform .07s}
+.btn:hover{background:#2a2a2a}
+.btn:active{transform:scale(.98)}
+.btn.save{background:var(--acc);color:#fff;border-color:var(--acc)}
+.btn.save:hover{background:var(--acc-dk)}
+.btn.clr{color:#888}
+.btn.del{color:#e05555;border-color:rgba(224,85,85,.18);background:transparent;padding:0 8px;height:26px;font-size:10px}
+.btn.del:hover{background:rgba(224,85,85,.1)}
+.flash{font-size:10px;font-family:var(--ffm);min-height:16px;margin-top:6px;color:var(--acc)}
+.flash.err{color:#e05555}
+
+/* ── SECTION ── */
+.divider{height:0.5px;background:#222;margin:14px 0}
+.sec-head{font-size:9px;font-weight:600;color:#555;letter-spacing:.6px;font-family:var(--ffm);text-transform:uppercase;margin-bottom:9px;display:flex;align-items:center;gap:7px}
+.sec-head::after{content:'';flex:1;height:.5px;background:#222}
+
+/* ── MINI STATS ── */
+.mini-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:12px}
+.mstat{border-radius:9px;border:0.5px solid #222;background:#1a1a1a;padding:9px 11px;text-align:center}
+.mstat.g{background:rgba(29,158,117,.08);border-color:rgba(29,158,117,.2)}
+.mstat.r{background:rgba(224,85,85,.07);border-color:rgba(224,85,85,.18)}
+.mstat-v{font-size:19px;font-weight:700;font-family:var(--ffm);color:#e8e8e8;line-height:1}
+.mstat.g .mstat-v{color:#5ecfa3}
+.mstat.r .mstat-v{color:#e05555}
+.mstat-l{font-size:9px;color:#555;font-family:var(--ffm);margin-top:2px;letter-spacing:.3px}
+
+/* ── MC GRID ── */
+.mc-section{margin-bottom:12px}
+.group-label{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.group-dot{width:7px;height:7px;border-radius:50%}
+.group-name{font-size:10px;font-weight:700;font-family:var(--ffm);letter-spacing:.4px}
+.mc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:4px}
+.mcp{padding:6px 3px 5px;border-radius:6px;border:0.5px solid #252525;background:#1a1a1a;text-align:center;font-size:9px;font-family:var(--ffm);color:#555;cursor:pointer;transition:all .1s;min-height:42px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.mcp:hover{border-color:#444;color:#aaa}
+.mcp.on{background:rgba(29,158,117,.12);border-color:rgba(29,158,117,.35);color:#5ecfa3}
+.mcp.ab{background:rgba(224,85,85,.07);border-color:rgba(224,85,85,.22);color:#e05555}
+.mcp-n{font-size:9px;font-weight:600}
+.mcp-d{width:4px;height:4px;border-radius:50%;margin:3px auto 0;background:#2e2e2e}
+.mcp.on .mcp-d{background:var(--acc)}
+.mcp.ab .mcp-d{background:#e05555}
+.mcp-spd{font-size:8px;font-weight:700;margin-top:2px;line-height:1;letter-spacing:-.2px}
+.mcp.on .mcp-spd{color:#5ecfa3}
+.pill-count{font-size:8px;font-weight:600;font-family:var(--ffm);background:rgba(29,158,117,.15);color:#5ecfa3;border:0.5px solid rgba(29,158,117,.25);border-radius:99px;padding:1px 7px;margin-left:6px;letter-spacing:.2px;vertical-align:middle}
+
+/* ── TABLE ── */
+.tbl-wrap{border:0.5px solid #222;border-radius:9px;overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+th{font-size:9px;font-weight:600;color:#555;letter-spacing:.4px;text-transform:uppercase;font-family:var(--ffm);padding:7px 10px;border-bottom:0.5px solid #222;background:#181818;text-align:left}
+td{padding:8px 10px;border-bottom:0.5px solid #1e1e1e;color:#ccc;vertical-align:middle}
+tr:last-child td{border:none}
+tr:hover td{background:#1c1c1c}
+.mc-tag{display:inline-flex;align-items:center;gap:4px;font-family:var(--ffm);font-size:10px;font-weight:600;padding:2px 8px;border-radius:5px}
+.mc-tag.k11{background:rgba(37,99,235,.15);color:#6699ff;border:0.5px solid rgba(37,99,235,.25)}
+.mc-tag.tbn{background:rgba(212,72,10,.15);color:#ff8855;border:0.5px solid rgba(212,72,10,.25)}
+.chip{display:inline-block;font-family:var(--ffm);font-size:10px;padding:2px 7px;border-radius:5px;font-weight:500}
+.chip.p{background:rgba(29,158,117,.12);color:#5ecfa3;border:0.5px solid rgba(29,158,117,.2)}
+.chip.a{background:rgba(224,85,85,.1);color:#e05555;border:0.5px solid rgba(224,85,85,.2)}
+
+/* ── MONTH SELECTOR ── */
+.month-row{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.month-row select{width:auto;min-width:165px}
+
+/* ── BIG STAT CARDS ── */
+.big-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:14px}
+@media(max-width:360px){
+  .big-stats{grid-template-columns:repeat(2,1fr)}
+}
+.bstat{border-radius:9px;padding:10px 12px;border:0.5px solid #222;background:#1a1a1a}
+.bstat.acc{background:rgba(29,158,117,.1);border-color:rgba(29,158,117,.25)}
+.bstat-v{font-size:20px;font-weight:700;font-family:var(--ffm);color:#e8e8e8;line-height:1}
+.bstat.acc .bstat-v{color:#5ecfa3}
+.bstat-l{font-size:9px;color:#555;font-family:var(--ffm);letter-spacing:.4px;margin-top:3px}
+
+/* ── DUAL LEADERBOARD ── */
+.lb-dual{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:420px){
+  .lb-dual{grid-template-columns:1fr;gap:14px}
+}
+.lb-col-head{border-radius:9px;padding:8px 10px;margin-bottom:8px;position:relative;overflow:hidden}
+.lb-col-head.k11{background:linear-gradient(135deg,rgba(37,99,235,.25),rgba(37,99,235,.08));border:0.5px solid rgba(37,99,235,.3)}
+.lb-col-head.tbn{background:linear-gradient(135deg,rgba(212,72,10,.25),rgba(212,72,10,.08));border:0.5px solid rgba(212,72,10,.3)}
+.lb-col-title{font-size:11px;font-weight:700;font-family:var(--ffm);letter-spacing:.3px}
+.lb-col-head.k11 .lb-col-title{color:#6699ff}
+.lb-col-head.tbn .lb-col-title{color:#ff8855}
+.lb-col-sub{font-size:9px;font-family:var(--ffm);color:#555;margin-top:2px}
+.lb-item{display:flex;align-items:center;gap:6px;padding:7px 8px;border-radius:8px;border:0.5px solid #222;margin-bottom:5px;background:#1a1a1a;transition:background .1s}
+.lb-item:hover{background:#202020}
+.lb-item.r1{background:rgba(212,169,0,.08);border-color:rgba(212,169,0,.25)}
+.lb-item.r2{background:rgba(180,178,169,.06);border-color:rgba(180,178,169,.2)}
+.lb-item.r3{background:rgba(205,87,0,.07);border-color:rgba(205,87,0,.22)}
+.lb-rank{font-size:11px;font-weight:700;font-family:var(--ffm);min-width:18px;text-align:center;color:#555}
+.lb-rank.r1{color:#d4aa00}.lb-rank.r2{color:#888}.lb-rank.r3{color:#c45500}
+.lb-body{flex:1;min-width:0}
+.lb-mc{font-size:12px;font-weight:700;color:#e0e0e0}
+.lb-det{font-size:9px;color:#555;font-family:var(--ffm);margin-top:1px;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3}
+.lb-bar{height:2px;border-radius:99px;background:#252525;margin-top:4px}
+.lb-fill{height:2px;border-radius:99px}
+.lb-fill.k11{background:#2563EB}
+.lb-fill.tbn{background:#D4480A}
+.lb-avg{text-align:right;flex-shrink:0;min-width:36px}
+.lb-avg-v{font-size:13px;font-weight:700;font-family:var(--ffm);color:#e0e0e0;line-height:1}
+.lb-avg-l{font-size:8px;color:#555;font-family:var(--ffm)}
+.empty{text-align:center;padding:20px 8px;border:0.5px dashed #2a2a2a;border-radius:8px}
+.empty-t{font-size:11px;color:#555}
+.empty-h{font-size:9px;font-family:var(--ffm);color:#444;margin-top:3px}
+
+/* ── FILTER ROW ── */
+.frow{display:flex;gap:7px;margin-bottom:10px;align-items:flex-end}
+.frow .field{flex:1}
+
+/* ── FOOTER ── */
+.footer{margin-top:18px;position:relative;overflow:hidden;height:96px;background:#0c0c0c;border-top:0.5px solid #1e1e1e}
+.footer svg{position:absolute;inset:0;width:100%;height:100%}
+.footer-inner{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:0 22px}
+.footer-left .ft{font-size:12px;font-weight:700;color:#e0e0e0;font-family:var(--ff)}
+.footer-left .fs{font-size:8px;font-family:var(--ffm);color:#444;letter-spacing:.6px;margin-top:3px}
+.footer-mid{display:flex;gap:16px}
+.fleg{display:flex;align-items:center;gap:5px;font-size:9px;font-family:var(--ffm);color:#555}
+.fleg-dot{width:6px;height:6px;border-radius:50%}
+.footer-right{text-align:right}
+.footer-right .fv{font-size:22px;font-weight:800;font-family:var(--ffm);color:var(--acc);line-height:1}
+.footer-right .fl{font-size:8px;font-family:var(--ffm);color:#444;letter-spacing:.5px;margin-top:2px}
+
+/* ── DATE DRAWER ── */
+.date-trigger{height:36px;padding:0 11px;border-radius:8px;border:0.5px solid #2a2a2a;background:#1c1c1c;color:#e8e8e8;font-family:var(--ff);font-size:12px;width:100%;cursor:pointer;text-align:left;display:flex;align-items:center;justify-content:space-between;transition:border-color .15s;min-width:0}
+.date-trigger:hover{border-color:#444}
+.date-trigger.active{border-color:var(--acc);box-shadow:0 0 0 2px rgba(29,158,117,.15)}
+.date-trigger .dt-icon{font-size:14px;opacity:.5;flex-shrink:0;margin-left:6px}
+.date-trigger .dt-text{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Arrow wrap */
+.date-trigger-wrap{display:flex;align-items:center;gap:3px}
+.dt-arrow{width:30px;height:36px;flex-shrink:0;border-radius:8px;border:0.5px solid #2a2a2a;background:#1c1c1c;color:#777;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .1s,color .1s;line-height:1;padding:0}
+.dt-arrow:hover{background:#282828;color:#e0e0e0;border-color:#444}
+.dt-arrow:active{transform:scale(.93)}
+
+/* Overlay */
+.drawer-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(2px);z-index:100;opacity:0;pointer-events:none;transition:opacity .25s}
+.drawer-overlay.open{opacity:1;pointer-events:all}
+
+/* Drawer sheet */
+.date-drawer{position:fixed;bottom:0;left:0;right:0;z-index:101;background:#1a1a1a;border-radius:18px 18px 0 0;border-top:0.5px solid #2e2e2e;padding:0 0 env(safe-area-inset-bottom,16px);transform:translateY(100%);transition:transform .3s cubic-bezier(.32,.72,0,1);max-height:90vh;overflow-y:auto}
+.date-drawer.open{transform:translateY(0)}
+@media(min-width:600px){
+  .date-drawer{left:50%;right:auto;width:480px;transform:translateX(-50%) translateY(100%);border-radius:18px 18px 0 0}
+  .date-drawer.open{transform:translateX(-50%) translateY(0)}
+}
+.drawer-handle{width:36px;height:4px;border-radius:99px;background:#333;margin:10px auto 0}
+.drawer-header{padding:12px 18px 6px;display:flex;align-items:center;justify-content:space-between}
+.drawer-title{font-size:13px;font-weight:700;color:#e0e0e0;font-family:var(--ff)}
+.drawer-close{background:none;border:none;color:#555;font-size:18px;cursor:pointer;padding:4px;line-height:1}
+.drawer-close:hover{color:#aaa}
+
+/* Quick date chips */
+.quick-dates{display:flex;gap:6px;padding:0 16px 10px;overflow-x:auto;scrollbar-width:none}
+.quick-dates::-webkit-scrollbar{display:none}
+.qd-chip{flex-shrink:0;height:30px;padding:0 12px;border-radius:99px;border:0.5px solid #2e2e2e;background:#222;color:#aaa;font-size:11px;font-family:var(--ffm);cursor:pointer;white-space:nowrap;transition:all .1s}
+.qd-chip:hover,.qd-chip.sel{background:rgba(29,158,117,.15);border-color:rgba(29,158,117,.4);color:#5ecfa3}
+
+/* Calendar grid */
+.cal-wrap{padding:0 12px 16px}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 10px}
+.cal-nav-btn{background:none;border:none;color:#777;cursor:pointer;width:30px;height:30px;border-radius:8px;font-size:16px;display:flex;align-items:center;justify-content:center;transition:background .1s}
+.cal-nav-btn:hover{background:#282828;color:#e0e0e0}
+.cal-month{font-size:13px;font-weight:700;font-family:var(--ff);color:#e0e0e0}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-dow{font-size:9px;font-family:var(--ffm);color:#444;text-align:center;padding:3px 0;letter-spacing:.4px}
+.cal-day{height:36px;border-radius:8px;border:none;background:none;color:#ccc;font-size:12px;font-family:var(--ffm);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .1s;position:relative}
+.cal-day:hover:not(:disabled){background:#282828;color:#fff}
+.cal-day.today{color:var(--acc);font-weight:700}
+.cal-day.today::after{content:'';position:absolute;bottom:4px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:var(--acc)}
+.cal-day.sel{background:var(--acc)!important;color:#fff!important;font-weight:700}
+.cal-day.sel::after{display:none}
+.cal-day.other-month{color:#333}
+.cal-day:disabled{color:#2a2a2a;cursor:default}
+.cal-day.has-data::before{content:'';position:absolute;top:5px;right:5px;width:3px;height:3px;border-radius:50%;background:rgba(29,158,117,.6)}
+
+.drawer-confirm{display:block;width:calc(100% - 32px);margin:0 16px 8px;height:40px;border-radius:10px;background:var(--acc);border:none;color:#fff;font-size:13px;font-weight:700;font-family:var(--ff);cursor:pointer;transition:background .12s}
+.drawer-confirm:hover{background:var(--acc-dk)}
+
+/* ── SYNC BADGE ── */
+.sync-badge{font-size:9px;font-family:var(--ffm);padding:3px 8px;border-radius:99px;border:0.5px solid transparent;letter-spacing:.3px;transition:all .2s}
+.sync-ok{background:rgba(29,158,117,.15);border-color:rgba(29,158,117,.3);color:#5ecfa3}
+.sync-err{background:rgba(224,85,85,.12);border-color:rgba(224,85,85,.25);color:#e05555}
+.sync-spinning{background:rgba(255,255,255,.07);border-color:#333;color:#888;animation:spin-badge 1s linear infinite}
+.sync-off{background:rgba(255,255,255,.05);border-color:#2a2a2a;color:#555}
+.sync-warn{background:rgba(255,170,0,.1);border-color:rgba(255,170,0,.25);color:#ffaa00;cursor:pointer}
+@keyframes spin-badge{to{transform:rotate(360deg)}}
+
+/* ── SETUP BANNER ── */
+.setup-banner{margin:0 0 14px;background:rgba(255,170,0,.07);border:0.5px solid rgba(255,170,0,.2);border-radius:10px;padding:10px 12px;display:flex;align-items:flex-start;gap:10px}
+.setup-banner.hidden{display:none}
+.setup-icon{font-size:18px;flex-shrink:0;margin-top:1px}
+.setup-text{flex:1;min-width:0}
+.setup-title{font-size:11px;font-weight:700;color:#ffaa00;margin-bottom:2px}
+.setup-desc{font-size:10px;color:#777;font-family:var(--ffm);line-height:1.4}
+.setup-btn{margin-top:7px;height:28px;padding:0 12px;border-radius:7px;background:rgba(255,170,0,.15);border:0.5px solid rgba(255,170,0,.3);color:#ffaa00;font-size:10px;font-weight:700;font-family:var(--ff);cursor:pointer;transition:background .1s}
+.setup-btn:hover{background:rgba(255,170,0,.25)}
+
+/* ── SETUP MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(3px);z-index:200;display:flex;align-items:flex-end;justify-content:center}
+.modal-overlay.hidden{display:none}
+.modal-box{background:#1a1a1a;border-radius:18px 18px 0 0;border-top:0.5px solid #2e2e2e;width:100%;max-width:480px;padding:20px 20px 32px;max-height:90vh;overflow-y:auto}
+.modal-title{font-size:15px;font-weight:800;color:#e0e0e0;margin-bottom:4px}
+.modal-sub{font-size:10px;font-family:var(--ffm);color:#555;margin-bottom:16px;line-height:1.5}
+.step-block{background:#141414;border-radius:10px;border:0.5px solid #252525;padding:12px 14px;margin-bottom:8px}
+.step-num{font-size:9px;font-family:var(--ffm);color:var(--acc);letter-spacing:.4px;margin-bottom:4px;font-weight:600}
+.step-text{font-size:11px;color:#ccc;line-height:1.55}
+.step-text code{font-family:var(--ffm);background:#222;border-radius:4px;padding:1px 5px;font-size:10px;color:#7FFFD4;border:0.5px solid #333}
+.step-text a{color:#6699ff;text-decoration:none}
+.step-text a:hover{text-decoration:underline}
+.url-input-wrap{display:flex;gap:6px;margin-top:10px}
+.url-input{flex:1;height:38px;font-size:11px;padding:0 10px;border-radius:8px;border:0.5px solid #333;background:#111;color:#e8e8e8;font-family:var(--ffm)}
+.url-input:focus{outline:none;border-color:var(--acc)}
+.url-save-btn{height:38px;padding:0 14px;border-radius:8px;background:var(--acc);border:none;color:#fff;font-size:12px;font-weight:700;font-family:var(--ff);cursor:pointer;flex-shrink:0}
+.url-save-btn:hover{background:var(--acc-dk)}
+.modal-close-btn{margin-top:12px;width:100%;height:38px;border-radius:9px;border:0.5px solid #2e2e2e;background:#222;color:#888;font-size:12px;font-family:var(--ff);cursor:pointer}
+.url-status{font-size:10px;font-family:var(--ffm);margin-top:6px;min-height:14px;color:var(--acc)}
+.url-status.err{color:#e05555}
+.code-block{font-family:var(--ffm);font-size:9.5px;background:#0d0d0d;border:0.5px solid #252525;border-radius:8px;padding:10px 12px;color:#7FFFD4;line-height:1.6;margin-top:6px;white-space:pre-wrap;word-break:break-all;user-select:all}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- HERO -->
+  <div class="hero">
+    <img class="hero-img" src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=900&q=80&auto=format&fit=crop" alt="factory">
+    <div class="hero-grad"></div>
+    <div class="hero-noise"></div>
+    <div class="hero-inner">
+      <div class="hero-top">
+        <div>
+          <div class="hero-title">Production Tracker</div>
+          <div class="hero-sub">GARMENT FACTORY · DAILY SPEED & ATTENDANCE</div>
+        </div>
+        <div class="hero-badges" id="heroBadges">
+          <div class="hbadge">33 Machines</div>
+          <div class="sync-badge" id="syncBadge" onclick="showSetupModal()" title="Sync status"></div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <div class="nav">
+          <button class="nav-btn on" onclick="sw('entry',this)">Daily Entry</button>
+          <button class="nav-btn" onclick="sw('history',this)">History</button>
+          <button class="nav-btn" onclick="sw('leaderboard',this)">Top 8/10</button>
+          <button class="nav-btn" onclick="sw('summary',this)">Machine</button>
+        </div>
+        <button onclick="manualSync()" title="Sync now" style="flex-shrink:0;width:28px;height:28px;border-radius:7px;border:0.5px solid rgba(255,255,255,.12);background:rgba(255,255,255,.07);color:rgba(255,255,255,.5);font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center">↻</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="body">
+
+    <!-- ENTRY -->
+    <div class="pane on" id="pane-entry">
+      <!-- Setup banner (shown when no URL configured) -->
+      <div class="setup-banner hidden" id="setupBanner">
+        <div class="setup-icon">☁️</div>
+        <div class="setup-text">
+          <div class="setup-title">Connect Firebase to sync across devices</div>
+          <div class="setup-desc">Data is saved locally only. Set up Firebase to sync your phone and computer in real-time.</div>
+          <button class="setup-btn" onclick="showSetupModal()">Set up now →</button>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field"><div class="lbl">Date</div>
+          <div class="date-trigger-wrap">
+            <button class="dt-arrow" onclick="shiftDate('entry',-1)" title="Previous day">‹</button>
+            <button class="date-trigger" id="eDateTrigger" onclick="openDrawer('entry')">
+              <span class="dt-text" id="eDateDisplay">Today</span>
+              <span class="dt-icon">📅</span>
+            </button>
+            <button class="dt-arrow" onclick="shiftDate('entry',1)" title="Next day">›</button>
+          </div>
+          <input type="hidden" id="eDate">
+        </div>
+        <div class="field"><div class="lbl">Machine No.</div><select id="eMc" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('eSpeed').focus();}"></select></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><div class="lbl">Production Speed</div><input type="number" id="eSpeed" placeholder="e.g. 85" min="0" max="9999" step="1" oninput="this.value=this.value.slice(0,6)" onkeydown="if(event.key==='Enter'){event.preventDefault();saveEntry();}"></div>
+        <div class="field"><div class="lbl">Status</div>
+          <select id="eStatus" onchange="toggleSpeed()" onkeydown="if(event.key==='Enter'){event.preventDefault();saveEntry();}">
+            <option value="present">Present</option>
+            <option value="absent">Absent</option>
+          </select>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn save" onclick="saveEntry()">Save entry</button>
+        <button class="btn clr" onclick="clearEntry()">Clear</button>
+      </div>
+      <div class="flash" id="eMsg"></div>
+
+      <div class="divider"></div>
+      <div class="sec-head">Today overview</div>
+      <div class="mini-stats" id="miniStats"></div>
+
+      <div class="sec-head" id="secHeadK11">K11000-20 Machines</div>
+      <div class="mc-grid" id="mcGridK11"></div>
+      <div class="sec-head" style="margin-top:10px" id="secHeadTBN">TBN7037EW20 Machines</div>
+      <div class="mc-grid" id="mcGridTBN"></div>
+
+      <div class="sec-head" style="margin-top:12px">Today's entries</div>
+      <div id="todayEntries"></div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="pane" id="pane-history">
+      <div class="frow">
+        <div class="field"><div class="lbl">Machine</div><select id="hMc"><option value="">All machines</option></select></div>
+        <div class="field"><div class="lbl">Date</div>
+          <div class="date-trigger-wrap">
+            <button class="dt-arrow" onclick="shiftDate('history',-1)" title="Previous day">‹</button>
+            <button class="date-trigger" id="hDateTrigger" onclick="openDrawer('history')">
+              <span class="dt-text" id="hDateDisplay">All dates</span>
+              <span class="dt-icon">📅</span>
+            </button>
+            <button class="dt-arrow" onclick="shiftDate('history',1)" title="Next day">›</button>
+          </div>
+          <input type="hidden" id="hDate">
+        </div>
+        <button class="btn" style="height:36px;font-size:11px;flex-shrink:0;align-self:flex-end" onclick="clearHF()">Clear</button>
+      </div>
+      <div id="histBody"></div>
+    </div>
+
+    <!-- LEADERBOARD -->
+    <div class="pane" id="pane-leaderboard">
+      <div class="month-row">
+        <div class="lbl" style="margin:0">Month</div>
+        <select id="lbMonth" onchange="renderLB()"></select>
+      </div>
+      <div class="big-stats" id="bigStats"></div>
+      <div class="lb-dual" id="lbDual"></div>
+    </div>
+
+    <!-- SUMMARY -->
+    <div class="pane" id="pane-summary">
+      <div class="month-row">
+        <div class="lbl" style="margin:0">Machine</div>
+        <select id="sMc" onchange="renderSummary()"></select>
+      </div>
+      <div id="sumBody"></div>
+    </div>
+
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <svg viewBox="0 0 680 96" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <pattern id="pg" x="0" y="0" width="24" height="24" patternUnits="userSpaceOnUse">
+          <circle cx="1.5" cy="1.5" r="1" fill="#1D9E75" opacity=".08"/>
+        </pattern>
+      </defs>
+      <rect width="680" height="96" fill="url(#pg)"/>
+      <!-- sewing machine silhouettes -->
+      <g fill="#1D9E75" opacity=".07">
+        <rect x="20" y="52" width="44" height="28" rx="3"/>
+        <rect x="23" y="44" width="9" height="11" rx="2"/>
+        <rect x="57" y="42" width="6" height="20" rx="1.5"/>
+        <rect x="20" y="76" width="12" height="5" rx="1.5"/>
+        <rect x="50" y="76" width="12" height="5" rx="1.5"/>
+        <rect x="105" y="52" width="44" height="28" rx="3"/>
+        <rect x="108" y="44" width="9" height="11" rx="2"/>
+        <rect x="142" y="42" width="6" height="20" rx="1.5"/>
+        <rect x="105" y="76" width="12" height="5" rx="1.5"/>
+        <rect x="135" y="76" width="12" height="5" rx="1.5"/>
+        <rect x="190" y="52" width="44" height="28" rx="3"/>
+        <rect x="193" y="44" width="9" height="11" rx="2"/>
+        <rect x="227" y="42" width="6" height="20" rx="1.5"/>
+        <rect x="190" y="76" width="12" height="5" rx="1.5"/>
+        <rect x="220" y="76" width="12" height="5" rx="1.5"/>
+        <rect x="275" y="52" width="44" height="28" rx="3"/>
+        <rect x="278" y="44" width="9" height="11" rx="2"/>
+        <rect x="312" y="42" width="6" height="20" rx="1.5"/>
+        <rect x="275" y="76" width="12" height="5" rx="1.5"/>
+        <rect x="305" y="76" width="12" height="5" rx="1.5"/>
+        <rect x="360" y="52" width="44" height="28" rx="3"/>
+        <rect x="363" y="44" width="9" height="11" rx="2"/>
+        <rect x="397" y="42" width="6" height="20" rx="1.5"/>
+        <rect x="360" y="76" width="12" height="5" rx="1.5"/>
+        <rect x="390" y="76" width="12" height="5" rx="1.5"/>
+        <rect x="445" y="52" width="44" height="28" rx="3"/>
+        <rect x="448" y="44" width="9" height="11" rx="2"/>
+        <rect x="482" y="42" width="6" height="20" rx="1.5"/>
+        <rect x="445" y="76" width="12" height="5" rx="1.5"/>
+        <rect x="475" y="76" width="12" height="5" rx="1.5"/>
+        <rect x="530" y="52" width="44" height="28" rx="3"/>
+        <rect x="533" y="44" width="9" height="11" rx="2"/>
+        <rect x="567" y="42" width="6" height="20" rx="1.5"/>
+        <rect x="530" y="76" width="12" height="5" rx="1.5"/>
+        <rect x="560" y="76" width="12" height="5" rx="1.5"/>
+        <rect x="615" y="52" width="44" height="28" rx="3"/>
+        <rect x="618" y="44" width="9" height="11" rx="2"/>
+        <rect x="652" y="42" width="6" height="20" rx="1.5"/>
+        <rect x="615" y="76" width="12" height="5" rx="1.5"/>
+        <rect x="645" y="76" width="12" height="5" rx="1.5"/>
+      </g>
+      <!-- highlighted top worker machine -->
+      <rect x="360" y="52" width="44" height="28" rx="3" fill="#1D9E75" opacity=".22"/>
+      <text x="382" y="92" font-family="'DM Mono',monospace" font-size="6.5" fill="#1D9E75" text-anchor="middle" opacity=".6" letter-spacing="1">TOP WORKER</text>
+      <!-- floor line -->
+      <line x1="0" y1="82" x2="680" y2="82" stroke="#1D9E75" stroke-width=".4" opacity=".15"/>
+      <!-- speed dashes -->
+      <line x1="0" y1="28" x2="640" y2="28" stroke="#222" stroke-width=".5" stroke-dasharray="3 8"/>
+    </svg>
+    <div class="footer-inner">
+      <div class="footer-left">
+        <div class="ft">Factory Floor</div>
+        <div class="fs">PRODUCTION MANAGEMENT SYSTEM</div>
+      </div>
+      <div class="footer-mid">
+        <div class="fleg"><div class="fleg-dot" style="background:#2563EB"></div>K11000-20</div>
+        <div class="fleg"><div class="fleg-dot" style="background:#D4480A"></div>TBN7037EW20</div>
+        <div class="fleg"><div class="fleg-dot" style="background:#1D9E75"></div>Present</div>
+      </div>
+      <div class="footer-right">
+        <div class="fv" id="footerVal">0</div>
+        <div class="fl">ENTRIES THIS MONTH</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- SETUP MODAL -->
+<div class="modal-overlay hidden" id="setupModal">
+  <div class="modal-box">
+    <div class="modal-title">🔥 Connect Firebase</div>
+    <div class="modal-sub">One-time setup · Free forever · Real-time sync across all devices</div>
+
+    <div class="step-block">
+      <div class="step-num">STEP 1 — Create a Firebase project</div>
+      <div class="step-text">Go to <a href="https://console.firebase.google.com" target="_blank">console.firebase.google.com</a> → <code>Add project</code> → give it a name (e.g. <code>ProductionTracker</code>) → disable Google Analytics (optional) → <code>Create project</code>.</div>
+    </div>
+
+    <div class="step-block">
+      <div class="step-num">STEP 2 — Enable Realtime Database</div>
+      <div class="step-text">In the left sidebar click <code>Build</code> → <code>Realtime Database</code> → <code>Create database</code>. Choose <strong>Start in test mode</strong> (you can secure it later). Click <code>Enable</code>. Note your database URL — it looks like <code>https://your-project-default-rtdb.firebaseio.com</code>.</div>
+    </div>
+
+    <div class="step-block">
+      <div class="step-num">STEP 3 — Get your Web App config</div>
+      <div class="step-text">Go to <code>Project settings</code> (gear icon) → <code>Your apps</code> → click <code>&lt;/&gt;</code> (Web) → register app (any nickname) → copy the <code>firebaseConfig</code> object shown. You need: <code>apiKey</code>, <code>databaseURL</code>, <code>projectId</code>.</div>
+    </div>
+
+    <div class="step-block">
+      <div class="step-num">STEP 4 — Paste your config below</div>
+      <div class="step-text" style="margin-bottom:8px">Paste all three values from your <code>firebaseConfig</code>:</div>
+      <div class="field" style="margin-bottom:6px">
+        <div class="lbl">API KEY</div>
+        <input class="url-input" id="fbApiKey" type="text" placeholder="AIzaSy…" style="width:100%;height:36px;font-size:11px">
+      </div>
+      <div class="field" style="margin-bottom:6px">
+        <div class="lbl">DATABASE URL</div>
+        <input class="url-input" id="fbDbUrl" type="text" placeholder="https://your-project-default-rtdb.firebaseio.com" style="width:100%;height:36px;font-size:11px">
+      </div>
+      <div class="field" style="margin-bottom:10px">
+        <div class="lbl">PROJECT ID</div>
+        <input class="url-input" id="fbProjectId" type="text" placeholder="your-project-id" style="width:100%;height:36px;font-size:11px">
+      </div>
+      <button class="url-save-btn" onclick="saveFirebase()" style="width:100%;height:38px">Connect Firebase</button>
+      <div class="url-status" id="urlStatus"></div>
+    </div>
+
+    <button class="modal-close-btn" onclick="hideSetupModal()">Close</button>
+  </div>
+</div>
+
+<!-- DATE DRAWER -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
+<div class="date-drawer" id="dateDrawer">
+  <div class="drawer-handle"></div>
+  <div class="drawer-header">
+    <div class="drawer-title" id="drawerTitle">Select Date</div>
+    <button class="drawer-close" onclick="closeDrawer()">✕</button>
+  </div>
+  <div class="quick-dates" id="quickDates"></div>
+  <div class="cal-wrap">
+    <div class="cal-nav">
+      <button class="cal-nav-btn" onclick="calNav(-1)">‹</button>
+      <div class="cal-month" id="calMonthLabel"></div>
+      <button class="cal-nav-btn" onclick="calNav(1)">›</button>
+    </div>
+    <div class="cal-grid" id="calGrid">
+      <div class="cal-dow">SU</div><div class="cal-dow">MO</div><div class="cal-dow">TU</div>
+      <div class="cal-dow">WE</div><div class="cal-dow">TH</div><div class="cal-dow">FR</div><div class="cal-dow">SA</div>
+    </div>
+  </div>
+  <button class="drawer-confirm" id="drawerConfirm" onclick="confirmDrawer()">Confirm Date</button>
+</div>
+
+<script>
+const K11=[290,291,298,299,302,303,284,285,286,287,288,289,276,277,280,281,282,283];
+const TBN=[400,401,402,403,404,380,381,382,349,348,395,396,397,398,399];
+const MCS=[...K11,...TBN];
+const grp=mc=>K11.includes(mc)?'k11':'tbn';
+
+let D=[];
+let _saveLock=false;          // prevents concurrent writes to D
+const _pendingEntries=new Map(); // date_mc -> entry, queued while lock is held
+let FB_CONFIG=null;   // {apiKey, databaseURL, projectId}
+let _fbApp=null;
+let _fbDb=null;
+let _initComplete=false; // guard: forcePersist won't run until init() fully loads data
+
+// ── RETRY QUEUE: entries that failed to reach Firebase ──
+const LS_RETRY_KEY='pt_retry_queue_v1';
+function loadRetryQueue(){
+  try{const s=localStorage.getItem(LS_RETRY_KEY);return s?JSON.parse(s):[];}catch(e){return[];}
+}
+function saveRetryQueue(q){
+  try{localStorage.setItem(LS_RETRY_KEY,JSON.stringify(q));}catch(e){}
+  idbSet(LS_RETRY_KEY,q).catch(()=>{});
+}
+function addToRetryQueue(entry){
+  const q=loadRetryQueue();
+  const key=normDate(entry.date)+'_'+entry.mc;
+  const idx=q.findIndex(e=>normDate(e.date)+'_'+e.mc===key);
+  if(idx>=0)q[idx]=entry;else q.push(entry);
+  saveRetryQueue(q);
+}
+function removeFromRetryQueue(date,mc){
+  const key=normDate(date)+'_'+mc;
+  saveRetryQueue(loadRetryQueue().filter(e=>normDate(e.date)+'_'+e.mc!==key));
+}
+function clearRetryQueue(){saveRetryQueue([]);}
+
+async function flushRetryQueue(){
+  if(!_fbDb)return;
+  const q=loadRetryQueue();
+  if(!q.length)return;
+  try{
+    const updates={};
+    q.forEach(entry=>{
+      const key=normDate(entry.date)+'_'+entry.mc;
+      updates['entries/'+key]={date:normDate(entry.date),mc:entry.mc,speed:entry.speed,status:entry.status};
+    });
+    await fbUpdate(updates);
+    clearRetryQueue();
+    setSyncState('ok');
+  }catch(e){/* still offline */}
+}
+
+// Auto-retry when network comes back online
+window.addEventListener('online',()=>{
+  if(_fbDb){
+    flushRetryQueue().then(()=>{
+      if(_fbDb)gsLoad().then(()=>{rebuildMonths();renderAll();});
+    });
+  }
+});
+
+// ── FIREBASE HELPERS ──
+function fbReady(){return !!_fbDb;}
+
+async function fbInit(cfg){
+  // Ensure SDK is loaded
+  if(!window.firebase||!window.firebase.database){
+    await loadScript('https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js');
+    await loadScript('https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js');
+  }
+  if(!window.firebase) throw new Error('Firebase SDK failed to load');
+  if(!window.firebase.database) throw new Error('Firebase Database SDK failed to load');
+  const appName='pt-app';
+  try{
+    const existing=firebase.app(appName);
+    await existing.delete();
+  }catch(e){}
+  _fbApp=firebase.initializeApp(cfg,appName);
+  _fbDb=firebase.database(_fbApp);
+}
+
+const _loadingScripts={};
+function loadScript(src){
+  if(_loadingScripts[src]) return _loadingScripts[src];
+  const p=new Promise((res,rej)=>{
+    const existing=document.querySelector('script[src="'+src+'"]');
+    if(existing&&existing.dataset.loaded){res();return;}
+    if(existing){
+      existing.addEventListener('load',()=>{existing.dataset.loaded='1';res();});
+      existing.addEventListener('error',rej);
+      return;
+    }
+    const s=document.createElement('script');
+    s.src=src;
+    s.onload=()=>{s.dataset.loaded='1';res();};
+    s.onerror=()=>rej(new Error('Failed to load: '+src));
+    document.head.appendChild(s);
+  });
+  _loadingScripts[src]=p;
+  return p;
+}
+
+async function fbGet(path){
+  const snap=await _fbDb.ref(path).once('value');
+  return snap.val();
+}
+async function fbSet(path,val){
+  await _fbDb.ref(path).set(val);
+}
+async function fbUpdate(updates){
+  await _fbDb.ref().update(updates);
+}
+async function fbRemove(path){
+  await _fbDb.ref(path).remove();
+}
+
+// ── STORAGE: Firebase config + local cache keys ──
+const LS_FB_KEY='pt_firebase_config_v1';
+const LS_CACHE_KEY='pt_cache_v9';
+const LS_DATE_KEY='pt_entry_date';
+const LS_DELETED_KEY='pt_deleted_v1';
+
+function loadFirebaseConfig(){
+  try{const s=localStorage.getItem(LS_FB_KEY);return s?JSON.parse(s):null;}catch(e){return null;}
+}
+function saveFirebaseConfig(cfg){
+  try{localStorage.setItem(LS_FB_KEY,JSON.stringify(cfg));}catch(e){}
+}
+
+// ── IndexedDB helpers for persistent cache on Android ──
+const IDB_NAME='ProductionTrackerDB';
+const IDB_STORE='kv';
+const IDB_VERSION=1;
+
+function openIDB(){
+  return new Promise((res,rej)=>{
+    const req=indexedDB.open(IDB_NAME,IDB_VERSION);
+    req.onupgradeneeded=e=>{
+      const db=e.target.result;
+      if(!db.objectStoreNames.contains(IDB_STORE))db.createObjectStore(IDB_STORE);
+    };
+    req.onsuccess=e=>res(e.target.result);
+    req.onerror=e=>rej(e.target.error);
+  });
+}
+async function idbGet(key){
+  try{
+    const db=await openIDB();
+    return new Promise((res,rej)=>{
+      const tx=db.transaction(IDB_STORE,'readonly');
+      const req=tx.objectStore(IDB_STORE).get(key);
+      req.onsuccess=()=>res(req.result);
+      req.onerror=e=>rej(e.target.error);
+    });
+  }catch(e){return undefined;}
+}
+async function idbSet(key,val){
+  try{
+    const db=await openIDB();
+    return new Promise((res,rej)=>{
+      const tx=db.transaction(IDB_STORE,'readwrite');
+      const req=tx.objectStore(IDB_STORE).put(val,key);
+      req.onsuccess=()=>res(true);
+      req.onerror=e=>rej(e.target.error);
+    });
+  }catch(e){return false;}
+}
+
+// ── DELETION LOG: track deleted date+mc pairs so they never reappear after sync ──
+function loadDeleted(){
+  try{const s=localStorage.getItem(LS_DELETED_KEY);return s?JSON.parse(s):[];}catch(e){return[];}
+}
+async function loadDeletedAsync(){
+  try{
+    const idbData=await idbGet(LS_DELETED_KEY);
+    if(idbData&&Array.isArray(idbData)){
+      // Merge IDB + localStorage deleted lists so nothing slips through
+      const ls=loadDeleted();
+      const merged=[...new Set([...idbData,...ls])];
+      if(merged.length>ls.length){
+        try{localStorage.setItem(LS_DELETED_KEY,JSON.stringify(merged));}catch(e){}
+      }
+      return merged;
+    }
+  }catch(e){}
+  return loadDeleted();
+}
+function saveDeleted(list){
+  try{localStorage.setItem(LS_DELETED_KEY,JSON.stringify(list));}catch(e){}
+  idbSet(LS_DELETED_KEY,list).catch(()=>{});
+}
+function addToDeleted(date,mc){
+  const list=loadDeleted();
+  const key=normDate(date)+'_'+parseInt(mc,10);
+  if(!list.includes(key)){list.push(key);}
+  // Keep last 500 deletions max to avoid bloat
+  saveDeleted(list.slice(-500));
+}
+function removeFromDeleted(date,mc){
+  const key=normDate(date)+'_'+parseInt(mc,10);
+  saveDeleted(loadDeleted().filter(k=>k!==key));
+}
+function applyDeletions(data){
+  const deleted=loadDeleted();
+  if(!deleted.length)return data;
+  return data.filter(e=>!deleted.includes(normDate(e.date)+'_'+parseInt(e.mc,10)));
+}
+
+function loadEntryDate(){
+  try{const s=localStorage.getItem(LS_DATE_KEY);return s||todayStr();}catch(e){return todayStr();}
+}
+function saveEntryDate(d){
+  try{localStorage.setItem(LS_DATE_KEY,d);}catch(e){}
+}
+// Local cache — IndexedDB primary (persists on Android), localStorage fallback
+function loadCache(){
+  try{const s=localStorage.getItem(LS_CACHE_KEY);return s?applyDeletions(normalizeD(JSON.parse(s))):[];}catch(e){return[];}
+}
+async function loadCacheAsync(){
+  try{
+    const idbData=await idbGet(LS_CACHE_KEY);
+    if(idbData&&Array.isArray(idbData)&&idbData.length>0)return applyDeletions(normalizeD(idbData));
+  }catch(e){}
+  return loadCache();
+}
+function saveCache(data){
+  // CRITICAL: never overwrite real data with an empty array
+  if(!data || data.length===0){
+    try{
+      const existing=localStorage.getItem(LS_CACHE_KEY);
+      if(existing){const parsed=JSON.parse(existing);if(parsed&&parsed.length>0)return;}
+    }catch(e){}
+  }
+  try{
+    localStorage.setItem(LS_CACHE_KEY,JSON.stringify(data));
+  }catch(e){
+    try{
+      const keep=new Set([LS_CACHE_KEY,LS_FB_KEY,LS_DATE_KEY,LS_DELETED_KEY,LS_RETRY_KEY]);
+      for(let i=localStorage.length-1;i>=0;i--){
+        const k=localStorage.key(i);
+        if(k&&!keep.has(k))localStorage.removeItem(k);
+      }
+      localStorage.setItem(LS_CACHE_KEY,JSON.stringify(data));
+    }catch(_){}
+  }
+  idbSet(LS_CACHE_KEY,data).catch(()=>{});
+}
+
+// Normalize any date string to YYYY-MM-DD using LOCAL time (not UTC)
+// Critical: Google Sheets timestamps like "2026-05-03T18:30:00.000Z" must be
+// converted using local timezone, not UTC — otherwise Sri Lanka (UTC+5:30)
+// gets wrong dates and duplicate entries appear
+function normDate(d){
+  if(!d)return'';
+  const s=String(d).trim();
+  // Already YYYY-MM-DD — return as-is
+  if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;
+  // Parse and convert to LOCAL date string
+  const dt=new Date(s);
+  if(isNaN(dt.getTime()))return s;
+  return localDateStr(dt);
+}
+
+function normalizeD(arr){
+  // Deduplicate: last occurrence wins (caller controls priority via array order)
+  // Local entries must always be placed AFTER Firebase entries in the source array
+  const map=new Map();
+  arr.forEach(e=>{
+    if(!e||!e.date||e.mc==null)return;
+    const nd=normDate(e.date);
+    if(!nd)return;
+    const mcN=parseInt(String(e.mc).trim(),10);
+    if(isNaN(mcN)||mcN<=0)return;
+    const key=nd+'_'+mcN;
+    const existing=map.get(key);
+    // Only skip if new entry has NO speed AND existing has real speed AND new has no other advantage
+    // Use explicit null/undefined check — never let undefined==null trick drop real data
+    if(existing && existing.speed !== null && existing.speed !== undefined
+       && (e.speed === null || e.speed === undefined)) return;
+    map.set(key,{...e,date:nd,mc:mcN});
+  });
+  return Array.from(map.values());
+}
+// Always use LOCAL date (not UTC) — critical for timezones like Sri Lanka UTC+5:30
+function localDateStr(d){
+  const dt=d||new Date();
+  const y=dt.getFullYear();
+  const m=String(dt.getMonth()+1).padStart(2,'0');
+  const day=String(dt.getDate()).padStart(2,'0');
+  return`${y}-${m}-${day}`;
+}
+const todayStr=()=>localDateStr();
+const fmtMonth=ym=>{const[y,m]=ym.split('-');return new Date(y,+m-1).toLocaleString('default',{month:'long',year:'numeric'});};
+const getMonths=()=>{const s=new Set([todayStr().slice(0,7)]);D.forEach(e=>s.add(normDate(e.date).slice(0,7)));return Array.from(s).sort();};
+
+// ── SYNC STATUS ──
+let syncState='idle'; // idle | syncing | ok | err | offline
+function setSyncState(s,msg=''){
+  syncState=s;
+  const el=document.getElementById('syncBadge');
+  if(!el)return;
+  const map={
+    idle:['',''],
+    syncing:['⟳ Syncing…','sync-spinning'],
+    ok:['✓ Synced','sync-ok'],
+    err:['⚠ Sync error','sync-err'],
+    offline:['○ Offline mode','sync-off'],
+    nourl:['⚙ Setup needed','sync-warn'],
+  };
+  const[label,cls]=map[s]||['',''];
+  el.textContent=label;
+  el.className='sync-badge '+(cls||'');
+  if(msg)el.title=msg;
+}
+
+// ── FIREBASE SYNC API (replaces Google Sheets) ──
+async function gsLoad(){
+  if(!fbReady()){setSyncState('nourl');return false;}
+  setSyncState('syncing');
+  // Use in-memory D as authoritative local source (already merged from localStorage+IDB at init)
+  commitPending();
+  const localEntries=applyDeletions(normalizeD([...D]));
+  try{
+    const raw=await fbGet('entries');
+    const fbEntries=(raw&&typeof raw==='object'&&!Array.isArray(raw))?Object.values(raw):[];
+    // Merge: Firebase first, local last — normalizeD keeps last occurrence so local wins on conflict
+    const merged=applyDeletions(normalizeD([...fbEntries,...localEntries]));
+    // Safety: result must be >= local count (Firebase can never reduce our data)
+    D = merged.length >= localEntries.length ? merged : localEntries;
+    saveCache(D);
+    setSyncState('ok');
+    return true;
+  }catch(e){
+    setSyncState('err','Load failed: '+e.message);
+    // Keep local data intact on any error
+    if(localEntries.length>0){D=localEntries;saveCache(D);}
+    return false;
+  }
+}
+
+async function gsUpsert(entry){
+  if(!fbReady()){setSyncState('nourl');addToRetryQueue(entry);return false;}
+  setSyncState('syncing');
+  try{
+    const key=normDate(entry.date)+'_'+entry.mc;
+    await fbSet('entries/'+key,{date:normDate(entry.date),mc:entry.mc,speed:entry.speed??null,status:entry.status});
+    removeFromRetryQueue(entry.date,entry.mc);
+    setSyncState('ok');
+    return true;
+  }catch(e){
+    addToRetryQueue(entry);
+    setSyncState('err','Save failed: '+e.message+' — will retry when online');
+    return false;
+  }
+}
+
+async function gsDelete(date,mc){
+  if(!fbReady()){setSyncState('nourl');return false;}
+  setSyncState('syncing');
+  try{
+    const key=normDate(date)+'_'+mc;
+    await fbRemove('entries/'+key);
+    setSyncState('ok');
+    return true;
+  }catch(e){
+    setSyncState('err','Delete failed: '+e.message);
+    return false;
+  }
+}
+
+async function init(){
+  FB_CONFIG=loadFirebaseConfig();
+  // Step 1: Load from localStorage immediately (synchronous, instant)
+  D=loadCache();
+
+  // Restore last selected entry date (or today if never set)
+  const savedDate=loadEntryDate();
+  document.getElementById('eDate').value=savedDate;
+  document.getElementById('eDateDisplay').textContent=fmtDateDisplay(savedDate);
+  document.getElementById('eDateTrigger').classList.add('active');
+
+  ['eMc','hMc','sMc'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(id==='hMc'){const o=document.createElement('option');o.value='';o.textContent='All machines';el.appendChild(o);}
+    MCS.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=(grp(m)==='k11'?'K11 ':'TBN ')+'MC '+m;el.appendChild(o);});
+  });
+
+  // Render immediately with localStorage data so UI is never blank
+  rebuildMonths();renderAll();
+
+  // Step 2: Load from IndexedDB (async, more reliable on Android/mobile)
+  await loadDeletedAsync();
+  const idbData=await loadCacheAsync();
+  if(idbData&&idbData.length>0){
+    // CRITICAL: localStorage (D) is MORE RECENT than IDB because saveEntry writes
+    // localStorage synchronously but IDB asynchronously — so localStorage always wins.
+    // Put IDB first, localStorage (D) last so D entries always override stale IDB data.
+    const merged=applyDeletions(normalizeD([...idbData,...D]));
+    if(merged.length>=D.length){
+      D=merged;
+      try{localStorage.setItem(LS_CACHE_KEY,JSON.stringify(D));}catch(e){}
+      idbSet(LS_CACHE_KEY,D).catch(()=>{});
+      rebuildMonths();renderAll();
+    }
+  }
+
+  // Mark init as complete BEFORE Firebase — so forcePersist interval can run safely
+  _initComplete=true;
+
+  // Step 3: Connect Firebase and sync (async, non-blocking for local display)
+  if(!FB_CONFIG){
+    setSyncState('nourl');
+    setTimeout(()=>showSetupBanner(),600);
+  } else {
+    setSyncState('syncing');
+    try{
+      await fbInit(FB_CONFIG);
+      await flushRetryQueue();
+      await gsLoad();
+      rebuildMonths();renderAll();
+    }catch(e){
+      setSyncState('err','Firebase init failed: '+e.message);
+      rebuildMonths();renderAll();
+    }
+  }
+}
+
+function renderAll(){renderHero();renderToday();renderHistory();renderLB();renderSummary();renderFooter();}
+
+function renderHero(){
+  const t=todayStr(),rows=D.filter(e=>normDate(e.date)===t);
+  const pr=rows.filter(e=>e.status==='present').length;
+  const ab=rows.filter(e=>e.status==='absent').length;
+  const top=getBestAvg(todayStr().slice(0,7));
+  document.getElementById('heroBadges').innerHTML=`
+    <div class="hbadge live">⬤ ${pr} present</div>
+    ${ab?`<div class="hbadge">${ab} absent</div>`:''}
+    ${top?`<div class="hbadge">🏆 Top: ${top}</div>`:''}
+    <div class="hbadge">33 Machines</div>
+  `;
+}
+
+function getBestAvg(month){
+  const s=getMonthStats(month);
+  const b=s.filter(x=>x.avg!==null).sort((a,b)=>b.avg-a.avg)[0];
+  return b?b.avg.toFixed(1):null;
+}
+
+function rebuildMonths(){
+  const sel=document.getElementById('lbMonth');
+  const cur=sel.value;sel.innerHTML='';
+  getMonths().forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=fmtMonth(m);sel.appendChild(o);});
+  if(cur&&sel.querySelector(`option[value="${cur}"]`))sel.value=cur;
+  else if(sel.options.length)sel.value=sel.options[sel.options.length-1].value;
+}
+
+function sw(name,btn){
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('on'));
+  document.getElementById('pane-'+name).classList.add('on');
+  btn.classList.add('on');
+  if(name==='leaderboard'){rebuildMonths();renderLB();}
+}
+
+function toggleSpeed(){document.getElementById('eSpeed').disabled=document.getElementById('eStatus').value==='absent';}
+
+function saveEntry(){
+  const date=normDate(document.getElementById('eDate').value);
+  const mc=parseInt(document.getElementById('eMc').value);
+  const status=document.getElementById('eStatus').value;
+  const rawSpeed=document.getElementById('eSpeed').value.toString().trim().replace(/[^0-9.]/g,'');
+  const speed=status==='absent'?null:(rawSpeed===''?NaN:parseFloat(rawSpeed));
+  const msg=document.getElementById('eMsg');
+  if(!date||!mc){msg.textContent='Select date and machine.';msg.className='flash err';return;}
+  if(status==='present'&&(isNaN(speed)||speed<0||speed>9999)){msg.textContent='Enter a valid speed (0–9999).';msg.className='flash err';return;}
+
+  const entry={date,mc:parseInt(mc,10),speed,status};
+  saveEntryDate(date);
+
+  // 1. Write to D instantly (synchronous)
+  const ekey=date+'_'+mc;
+  const idx=D.findIndex(e=>normDate(e.date)+'_'+String(e.mc)===ekey);
+  if(idx>=0)D[idx]=entry;else D.push(entry);
+
+  // 2. Persist to localStorage RIGHT NOW — no waiting
+  try{localStorage.setItem(LS_CACHE_KEY,JSON.stringify(D));}catch(e){}
+  idbSet(LS_CACHE_KEY,D).catch(()=>{});
+
+  // 3. Update UI instantly — user sees result immediately, no spinner
+  document.getElementById('eSpeed').value='';
+  document.getElementById('eSpeed').disabled=false;
+  msg.textContent='✓ Saved — MC '+mc;msg.className='flash';
+  renderAll();rebuildMonths();
+  setTimeout(()=>{msg.textContent='';},2000);
+
+  // 4. Firebase sync runs in background — never blocks UI
+  gsUpsert(entry).catch(()=>{});
+}
+
+// Flush _pendingEntries into D atomically — call this before any read of D
+function commitPending(){
+  if(!_pendingEntries.size)return;
+  _pendingEntries.forEach((entry,key)=>{
+    const idx=D.findIndex(e=>normDate(e.date)+'_'+String(e.mc)===key);
+    if(idx>=0)D[idx]=entry;else D.push(entry);
+  });
+  _pendingEntries.clear();
+  D=normalizeD(D);
+}
+
+function clearEntry(){
+  document.getElementById('eSpeed').value='';
+  document.getElementById('eStatus').value='present';
+  document.getElementById('eSpeed').disabled=false;
+  document.getElementById('eMsg').textContent='';
+  // NOTE: date is intentionally NOT reset — stays on selected date for batch entry
+}
+
+async function delEntry(date,mc){
+  const nd=normDate(date);
+  // Flush any pending saves first so we don't lose other in-flight entries
+  commitPending();
+  // Log deletion permanently — entry will NEVER reappear from any sync
+  addToDeleted(nd,mc);
+  // Remove by both number and string mc to handle type mismatch from Sheets
+  D=D.filter(e=>!(normDate(e.date)===nd&&String(e.mc)===String(mc)));
+  saveCache(D);
+  renderAll();
+  // Also attempt to delete from Google Sheets (best-effort)
+  // Deletion log is the real guard — entry stays blocked forever regardless
+  await gsDelete(nd,mc);
+}
+
+function mcPills(list,mapId,map,speedMap){
+  return list.map(mc=>{
+    const st=map[mc];
+    const spd=speedMap&&speedMap[mc]!=null?speedMap[mc]:'';
+    const cls=st==='present'?'on':st==='absent'?'ab':'';
+    const spdHtml=st==='present'&&spd!==''
+      ?`<div class="mcp-spd">${spd}</div>`
+      :st==='absent'
+      ?`<div class="mcp-spd" style="color:#e05555;opacity:.7">ABS</div>`
+      :`<div class="mcp-d"></div>`;
+    return `<div class="mcp ${cls}" onclick="qs(${mc})"><div class="mcp-n">${mc}</div>${spdHtml}</div>`;
+  }).join('');
+}
+
+function renderToday(){
+  const t=normDate(document.getElementById('eDate').value||todayStr());
+  const isToday=t===todayStr();
+  const rows=D.filter(e=>normDate(e.date)===t).sort((a,b)=>a.mc-b.mc);
+  const pr=rows.filter(e=>e.status==='present');
+  const ab=rows.filter(e=>e.status==='absent');
+  // Update section label
+  const ovEl=document.querySelector('#pane-entry .sec-head');
+  if(ovEl)ovEl.textContent=(isToday?'Today':'Date')+' overview';
+  document.getElementById('miniStats').innerHTML=`
+    <div class="mstat"><div class="mstat-v">${rows.length}</div><div class="mstat-l">Entered</div></div>
+    <div class="mstat g"><div class="mstat-v">${pr.length}</div><div class="mstat-l">Present</div></div>
+    <div class="mstat ${ab.length?'r':''}"><div class="mstat-v">${ab.length}</div><div class="mstat-l">Absent</div></div>
+  `;
+  const map={};const speedMap={};
+  rows.forEach(e=>{map[e.mc]=e.status;if(e.status==='present'&&e.speed!=null)speedMap[e.mc]=e.speed;});
+
+  // Count per group
+  const k11pr=K11.filter(m=>map[m]==='present').length;
+  const k11ab=K11.filter(m=>map[m]==='absent').length;
+  const tbnpr=TBN.filter(m=>map[m]==='present').length;
+  const tbnab=TBN.filter(m=>map[m]==='absent').length;
+
+  // Update section headers with counts
+  const k11head=document.getElementById('secHeadK11');
+  const tbnhead=document.getElementById('secHeadTBN');
+  if(k11head){
+    const total=k11pr+k11ab;
+    k11head.innerHTML=`K11000-20 Machines ${total?`<span class="pill-count">${k11pr}✓${k11ab?' '+k11ab+'✗':''}</span>`:''}`;
+  }
+  if(tbnhead){
+    const total=tbnpr+tbnab;
+    tbnhead.innerHTML=`TBN7037EW20 Machines ${total?`<span class="pill-count">${tbnpr}✓${tbnab?' '+tbnab+'✗':''}</span>`:''}`;
+  }
+
+  document.getElementById('mcGridK11').innerHTML=mcPills(K11,'k11',map,speedMap);
+  document.getElementById('mcGridTBN').innerHTML=mcPills(TBN,'tbn',map,speedMap);
+  const el=document.getElementById('todayEntries');
+  if(!rows.length){el.innerHTML=empty('No entries yet','Click a machine pill to quick-select');return;}
+  el.innerHTML=`<div class="tbl-wrap"><table><thead><tr>
+    <th style="width:30%">Machine</th><th style="width:18%">Speed</th><th style="width:24%">Status</th><th style="width:28%"></th>
+  </tr></thead><tbody>`+rows.map(e=>`<tr>
+    <td><span class="mc-tag ${grp(e.mc)}">${e.mc}</span></td>
+    <td style="font-family:var(--ffm)">${e.status==='absent'?'—':e.speed}</td>
+    <td><span class="chip ${e.status==='present'?'p':'a'}">${e.status}</span></td>
+    <td><button class="btn del" onclick="delEntry('${e.date}',${e.mc})">✕ remove</button></td>
+  </tr>`).join('')+`</tbody></table></div>`;
+}
+
+function qs(mc){
+  document.getElementById('eMc').value=mc;
+  // Keep whatever date is currently selected
+  document.getElementById('eSpeed').focus();
+}
+
+function clearHF(){
+  document.getElementById('hMc').value='';
+  document.getElementById('hDate').value='';
+  document.getElementById('hDateDisplay').textContent='All dates';
+  document.getElementById('hDateTrigger').classList.remove('active');
+  renderHistory();
+}
+
+function renderHistory(){
+  const fmc=document.getElementById('hMc').value;
+  const fd=normDate(document.getElementById('hDate').value);
+  let rows=D.slice().sort((a,b)=>normDate(b.date).localeCompare(normDate(a.date))||(a.mc-b.mc));
+  if(fmc)rows=rows.filter(e=>e.mc==fmc);
+  if(fd)rows=rows.filter(e=>normDate(e.date)===fd);
+  const el=document.getElementById('histBody');
+  if(!rows.length){el.innerHTML=empty('No records','Adjust filters above');return;}
+  el.innerHTML=`<div style="font-size:9px;font-family:var(--ffm);color:#555;margin-bottom:7px">${rows.length} record${rows.length!==1?'s':''}</div>
+  <div class="tbl-wrap"><table><thead><tr>
+    <th style="width:20%">Date</th><th style="width:26%">Machine</th><th style="width:18%">Speed</th><th style="width:22%">Status</th><th style="width:14%"></th>
+  </tr></thead><tbody>`+rows.map(e=>`<tr>
+    <td style="font-family:var(--ffm);font-size:10px">${normDate(e.date)}</td>
+    <td><span class="mc-tag ${grp(e.mc)}">${e.mc}</span></td>
+    <td style="font-family:var(--ffm)">${e.status==='absent'?'—':e.speed}</td>
+    <td><span class="chip ${e.status==='present'?'p':'a'}">${e.status}</span></td>
+    <td><button class="btn del" onclick="delEntry('${normDate(e.date)}',${e.mc})">✕</button></td>
+  </tr>`).join('')+`</tbody></table></div>`;
+}
+
+function getMonthStats(month){
+  const rows=D.filter(e=>normDate(e.date).startsWith(month));
+  return MCS.map(mc=>{
+    const mine=rows.filter(e=>e.mc===mc);
+    const pr=mine.filter(e=>e.status==='present');
+    const ab=mine.filter(e=>e.status==='absent');
+    const sp=pr.map(e=>e.speed).filter(v=>v!=null&&!isNaN(v));
+    const avg=sp.length?sp.reduce((a,b)=>a+b,0)/sp.length:null;
+    return{mc,present:pr.length,absent:ab.length,avg,total:mine.length,best:sp.length?Math.max(...sp):null,grp:grp(mc)};
+  });
+}
+
+function renderLB(){
+  const month=document.getElementById('lbMonth').value;
+  if(!month)return;
+  const stats=getMonthStats(month);
+  const k11stats=stats.filter(s=>s.grp==='k11'&&s.avg!==null).sort((a,b)=>b.avg-a.avg).slice(0,8);
+  const tbnstats=stats.filter(s=>s.grp==='tbn'&&s.avg!==null).sort((a,b)=>b.avg-a.avg).slice(0,10);
+  const totalAb=stats.reduce((s,x)=>s+x.absent,0);
+  document.getElementById('bigStats').innerHTML=`
+    <div class="bstat acc"><div class="bstat-v">${k11stats.length}</div><div class="bstat-l">K11 ranked</div></div>
+    <div class="bstat acc"><div class="bstat-v">${tbnstats.length}</div><div class="bstat-l">TBN ranked</div></div>
+    <div class="bstat"><div class="bstat-v">${stats.filter(s=>s.total>0).length}</div><div class="bstat-l">Tracked</div></div>
+    <div class="bstat"><div class="bstat-v">${totalAb}</div><div class="bstat-l">Total absent</div></div>
+  `;
+  const mk11=k11stats.length?k11stats[0].avg:1;
+  const mtbn=tbnstats.length?tbnstats[0].avg:1;
+  const rc=i=>i===0?'r1':i===1?'r2':i===2?'r3':'';
+  const medal=i=>i===0?'🥇':i===1?'🥈':i===2?'🥉':'';
+  const col=(list,type,max)=>list.length
+    ?list.map((s,i)=>`<div class="lb-item ${rc(i)}">
+        <div class="lb-rank ${rc(i)}">${medal(i)||(i+1)}</div>
+        <div class="lb-body">
+          <div class="lb-mc">MC ${s.mc}</div>
+          <div class="lb-det">${s.present}d · ${s.absent}ab${s.best?' · ↑'+s.best:''}</div>
+          <div class="lb-bar"><div class="lb-fill ${type}" style="width:${Math.round(s.avg/max*100)}%"></div></div>
+        </div>
+        <div class="lb-avg"><div class="lb-avg-v">${s.avg.toFixed(1)}</div><div class="lb-avg-l">avg</div></div>
+      </div>`).join('')
+    :empty('No data yet','Add entries to see rankings');
+
+  document.getElementById('lbDual').innerHTML=`
+    <div>
+      <div class="lb-col-head k11">
+        <div class="lb-col-title">K11000-20</div>
+        <div class="lb-col-sub">Top 8 workers · ${K11.length} machines</div>
+      </div>
+      ${col(k11stats,'k11',mk11)}
+    </div>
+    <div>
+      <div class="lb-col-head tbn">
+        <div class="lb-col-title">TBN7037EW20</div>
+        <div class="lb-col-sub">Top 10 workers · ${TBN.length} machines</div>
+      </div>
+      ${col(tbnstats,'tbn',mtbn)}
+    </div>
+  `;
+}
+
+function renderSummary(){
+  const mc=parseInt(document.getElementById('sMc').value);
+  if(!mc)return;
+  const rows=D.filter(e=>e.mc===mc).sort((a,b)=>a.date.localeCompare(b.date));
+  const el=document.getElementById('sumBody');
+  if(!rows.length){el.innerHTML=empty('No data for MC '+mc,'Start entering daily production');return;}
+  const pr=rows.filter(e=>e.status==='present');
+  const ab=rows.filter(e=>e.status==='absent');
+  const sp=pr.map(e=>e.speed).filter(v=>v!=null&&!isNaN(v));
+  const avg=sp.length?(sp.reduce((a,b)=>a+b,0)/sp.length).toFixed(1):'—';
+  const best=sp.length?Math.max(...sp):'—';
+  const gtype=grp(mc);
+  el.innerHTML=`
+    <div style="margin-bottom:10px"><span class="mc-tag ${gtype}" style="font-size:11px;padding:4px 12px">${gtype==='k11'?'K11000-20':'TBN7037EW20'} · MC ${mc}</span></div>
+    <div class="big-stats">
+      <div class="bstat acc"><div class="bstat-v">${avg}</div><div class="bstat-l">Avg speed</div></div>
+      <div class="bstat"><div class="bstat-v">${best}</div><div class="bstat-l">Best speed</div></div>
+      <div class="bstat"><div class="bstat-v">${pr.length}</div><div class="bstat-l">Present</div></div>
+      <div class="bstat"><div class="bstat-v">${ab.length}</div><div class="bstat-l">Absent</div></div>
+    </div>
+    <div class="sec-head">All entries</div>
+    <div class="tbl-wrap"><table><thead><tr>
+      <th style="width:35%">Date</th><th style="width:32%">Speed</th><th style="width:33%">Status</th>
+    </tr></thead><tbody>
+    ${rows.map(e=>`<tr>
+      <td style="font-family:var(--ffm);font-size:10px">${e.date}</td>
+      <td style="font-family:var(--ffm)">${e.status==='absent'?'—':e.speed}</td>
+      <td><span class="chip ${e.status==='present'?'p':'a'}">${e.status}</span></td>
+    </tr>`).join('')}
+    </tbody></table></div>
+  `;
+}
+
+function renderFooter(){
+  const m=todayStr().slice(0,7);
+  document.getElementById('footerVal').textContent=D.filter(e=>normDate(e.date).startsWith(m)).length;
+}
+
+function empty(t,h=''){
+  return `<div class="empty"><div class="empty-t">${t}</div>${h?`<div class="empty-h">${h}</div>`:''}</div>`;
+}
+
+document.getElementById('hMc').addEventListener('change',renderHistory);
+
+/* ── DATE DRAWER LOGIC ── */
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+let drawerContext=null; // 'entry' | 'history'
+let calYear=0,calMonth=0,drawerSelected='';
+
+function fmtDateDisplay(yyyymmdd){
+  if(!yyyymmdd)return'All dates';
+  const today=todayStr();
+  const [y,m,d]=yyyymmdd.split('-').map(Number);
+  const yest=new Date();yest.setDate(yest.getDate()-1);
+  const yesterdayStr=localDateStr(yest);
+  if(yyyymmdd===today)return'Today · '+d+' '+MONTHS[m-1].slice(0,3);
+  if(yyyymmdd===yesterdayStr)return'Yesterday · '+d+' '+MONTHS[m-1].slice(0,3);
+  return d+' '+MONTHS[m-1].slice(0,3)+' '+y;
+}
+
+function openDrawer(ctx){
+  drawerContext=ctx;
+  const curVal=document.getElementById(ctx==='entry'?'eDate':'hDate').value;
+  const today=todayStr();
+  const ref=curVal||today;
+  const [ry,rm]=ref.split('-').map(Number);
+  calYear=ry;calMonth=rm-1;
+  drawerSelected=curVal||today;
+  document.getElementById('drawerTitle').textContent=ctx==='entry'?'Entry Date':'Filter by Date';
+  document.getElementById('drawerOverlay').classList.add('open');
+  document.getElementById('dateDrawer').classList.add('open');
+  buildQuickDates();
+  buildCal();
+}
+
+function closeDrawer(){
+  document.getElementById('drawerOverlay').classList.remove('open');
+  document.getElementById('dateDrawer').classList.remove('open');
+  drawerContext=null;
+}
+
+function confirmDrawer(){
+  if(!drawerContext)return;
+  const displayEl=document.getElementById(drawerContext==='entry'?'eDateDisplay':'hDateDisplay');
+  const hiddenEl=document.getElementById(drawerContext==='entry'?'eDate':'hDate');
+  const triggerEl=document.getElementById(drawerContext==='entry'?'eDateTrigger':'hDateTrigger');
+  hiddenEl.value=drawerSelected;
+  displayEl.textContent=fmtDateDisplay(drawerSelected);
+  triggerEl.classList.add('active');
+  if(drawerContext==='entry')saveEntryDate(drawerSelected);
+  if(drawerContext==='history')renderHistory();
+  if(drawerContext==='entry')renderAll();
+  closeDrawer();
+}
+
+function buildQuickDates(){
+  const qc=document.getElementById('quickDates');
+  const today=new Date();
+  const chips=[];
+  for(let i=0;i<7;i++){
+    const d=new Date(today);d.setDate(today.getDate()-i);
+    const str=localDateStr(d);
+    const label=i===0?'Today':i===1?'Yesterday':DAYS[d.getDay()]+' '+d.getDate();
+    chips.push({str,label});
+  }
+  qc.innerHTML=chips.map(c=>`<button class="qd-chip ${drawerSelected===c.str?'sel':''}" onclick="quickSelect('${c.str}')">${c.label}</button>`).join('');
+}
+
+function quickSelect(str){
+  drawerSelected=str;
+  const [y,m]=str.split('-').map(Number);
+  calYear=y;calMonth=m-1;
+  buildQuickDates();buildCal();
+}
+
+function calNav(dir){
+  calMonth+=dir;
+  if(calMonth>11){calMonth=0;calYear++;}
+  if(calMonth<0){calMonth=11;calYear--;}
+  buildCal();
+}
+
+function buildCal(){
+  document.getElementById('calMonthLabel').textContent=MONTHS[calMonth]+' '+calYear;
+  const dateCounts={};
+  D.forEach(e=>{const nd=normDate(e.date);dateCounts[nd]=(dateCounts[nd]||0)+1;});
+  const today=todayStr();
+  const firstDay=new Date(calYear,calMonth,1).getDay();
+  const daysInMonth=new Date(calYear,calMonth+1,0).getDate();
+  const prevDays=new Date(calYear,calMonth,0).getDate();
+  let html='';
+  // prev month days
+  for(let i=firstDay-1;i>=0;i--){
+    const d=prevDays-i;
+    const m=calMonth===0?12:calMonth;
+    const y=calMonth===0?calYear-1:calYear;
+    const str=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    html+=`<button class="cal-day other-month${drawerSelected===str?' sel':''}" onclick="selectDay('${str}')">${d}</button>`;
+  }
+  // current month
+  for(let d=1;d<=daysInMonth;d++){
+    const str=`${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isSel=drawerSelected===str;
+    const isToday=str===today;
+    const hasData=dateCounts[str]>0;
+    html+=`<button class="cal-day${isSel?' sel':''}${isToday&&!isSel?' today':''}${hasData?' has-data':''}" onclick="selectDay('${str}')">${d}</button>`;
+  }
+  // next month fill
+  const total=firstDay+daysInMonth;const rem=total%7?7-(total%7):0;
+  for(let d=1;d<=rem;d++){
+    const m=calMonth===11?1:calMonth+2;
+    const y=calMonth===11?calYear+1:calYear;
+    const str=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    html+=`<button class="cal-day other-month${drawerSelected===str?' sel':''}" onclick="selectDay('${str}')">${d}</button>`;
+  }
+  // Remove old day buttons, keep DOW headers
+  const grid=document.getElementById('calGrid');
+  const dows=grid.querySelectorAll('.cal-dow');
+  grid.innerHTML='';
+  dows.forEach(d=>grid.appendChild(d));
+  grid.insertAdjacentHTML('beforeend',html);
+}
+
+function selectDay(str){
+  drawerSelected=str;
+  // if entry context, just confirm immediately for convenience
+  if(drawerContext==='entry'){
+    buildQuickDates();buildCal();
+  } else {
+    buildQuickDates();buildCal();
+  }
+  // Update confirm button label
+  document.getElementById('drawerConfirm').textContent='Use '+fmtDateDisplay(str);
+}
+
+
+async function manualSync(){
+  if(!fbReady()){showSetupModal();return;}
+  setSyncState('syncing');
+  await flushRetryQueue();
+  await gsLoad();
+  rebuildMonths();renderAll();
+}
+
+/* Shift date by +/-1 day via arrow buttons */
+function shiftDate(ctx,dir){
+  const hiddenId=ctx==='entry'?'eDate':'hDate';
+  const displayId=ctx==='entry'?'eDateDisplay':'hDateDisplay';
+  const triggerId=ctx==='entry'?'eDateTrigger':'hDateTrigger';
+  const cur=document.getElementById(hiddenId).value||todayStr();
+  const d=new Date(cur+'T00:00:00');
+  d.setDate(d.getDate()+dir);
+  const str=localDateStr(d);
+  document.getElementById(hiddenId).value=str;
+  document.getElementById(displayId).textContent=fmtDateDisplay(str);
+  document.getElementById(triggerId).classList.add('active');
+  if(ctx==='entry')saveEntryDate(str);
+  if(ctx==='history')renderHistory();
+  if(ctx==='entry')renderAll();
+}
+
+/* ── SETUP MODAL ── */
+function showSetupBanner(){
+  const b=document.getElementById('setupBanner');
+  if(b&&!fbReady())b.classList.remove('hidden');
+}
+function showSetupModal(){
+  document.getElementById('setupModal').classList.remove('hidden');
+  if(FB_CONFIG){
+    if(FB_CONFIG.apiKey)document.getElementById('fbApiKey').value=FB_CONFIG.apiKey;
+    if(FB_CONFIG.databaseURL)document.getElementById('fbDbUrl').value=FB_CONFIG.databaseURL;
+    if(FB_CONFIG.projectId)document.getElementById('fbProjectId').value=FB_CONFIG.projectId;
+  }
+}
+function hideSetupModal(){
+  document.getElementById('setupModal').classList.add('hidden');
+}
+async function saveFirebase(){
+  const apiKey=document.getElementById('fbApiKey').value.trim();
+  const databaseURL=document.getElementById('fbDbUrl').value.trim();
+  const projectId=document.getElementById('fbProjectId').value.trim();
+  const st=document.getElementById('urlStatus');
+  if(!apiKey||!databaseURL||!projectId){
+    st.textContent='Please fill in all three fields.';st.className='url-status err';return;
+  }
+  if(!databaseURL.startsWith('https://')||(!databaseURL.includes('firebaseio.com')&&!databaseURL.includes('firebasedatabase.app'))){
+    st.textContent='Database URL should be https://….firebaseio.com or https://….firebasedatabase.app';st.className='url-status err';return;
+  }
+  st.textContent='Testing connection…';st.className='url-status';
+  const cfg={apiKey,databaseURL,projectId,authDomain:projectId+'.firebaseapp.com',storageBucket:projectId+'.appspot.com'};
+  FB_CONFIG=cfg;
+  saveFirebaseConfig(cfg);
+  try{
+    await fbInit(cfg);
+    const ok=await gsLoad();
+    if(ok){
+      st.textContent='✓ Connected! Firebase syncing.';st.className='url-status';
+      document.getElementById('setupBanner').classList.add('hidden');
+      rebuildMonths();renderAll();
+      setTimeout(hideSetupModal,1500);
+    } else {
+      st.textContent='Connected but could not load data. Check Firebase rules allow read/write.';
+      st.className='url-status err';
+    }
+  }catch(e){
+    st.textContent='Error: '+e.message;st.className='url-status err';
+  }
+}
+
+init();
+
+// ── PERSISTENCE INTERVAL ──
+// Runs every 2s but only after init is done, and never writes empty data
+function forcePersist(){
+  if(!_initComplete)return;
+  try{
+    commitPending();
+    if(!D||D.length===0)return; // never wipe real cache with empty D
+    localStorage.setItem(LS_CACHE_KEY,JSON.stringify(D));
+    idbSet(LS_CACHE_KEY,D).catch(()=>{});
+  }catch(e){}
+}
+
+setInterval(forcePersist,2000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)forcePersist();});
+window.addEventListener('beforeunload',forcePersist);
+window.addEventListener('pagehide',forcePersist);
+
+</script>
+</body>
+</html>
